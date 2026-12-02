@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.ngewed.musangapi"
+    android:versionCode="1"
+    android:versionName="1.0.0">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Server MusangAPI jalan di HTTP lokal (127.0.0.1:18610) atau LAN/VPS,
+         jadi cleartext harus diizinkan. Tidak ada kredensial di aplikasi ini. -->
+
+    <application
+        android:allowBackup="true"
+        android:icon="@drawable/ic_musang"
+        android:roundIcon="@drawable/ic_musang"
+        android:label="MusangAPI"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.MusangApi"
+        android:usesCleartextTraffic="true">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+    </application>
+
+</manifest>
