@@ -525,6 +525,26 @@
     </div>
 
     <div class="card">
+      <h3>从 ngewed clone 导入 <span class="tag">ngewed-sync.json</span></h3>
+      <div class="hint" data-i18n="import-sync-hint">
+        从 ngewed clone 应用导出同步文件（Akun → Export sinkronisasi），选择
+        <code>ngewed-sync.json</code> 导入。只导入服务为 <b>Muse AI</b> 且带有
+        <code>hatch_sess</code> 的账号；其他服务会被忽略，没有核心 cookie 的账号会被跳过。
+      </div>
+      <div class="row">
+        <div style="flex:3">
+          <label>同步文件（ngewed-sync.json）</label>
+          <input type="file" id="syncFile" accept=".json,application/json">
+        </div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="primary-lg" id="btnImportSync" onclick="importSync()">导入文件</button>
+        <button class="ghost" onclick="clearSyncImport()">清空</button>
+      </div>
+      <div id="syncResult" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:8px">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0">
           <h3 style="margin:0">账号列表 <span class="tag" id="poolCount">0</span></h3>
@@ -853,6 +873,7 @@ t = requests.post(<span class="s">"BASE/v1/videos"</span>, json={<span class="s"
           <tr><td class="mono">GET</td><td class="mono">/admin/status</td><td>服务总览 + 账号池 + 最近任务</td></tr>
           <tr><td class="mono">GET</td><td class="mono">/admin/accounts</td><td>账号列表</td></tr>
           <tr><td class="mono">POST</td><td class="mono">/admin/accounts</td><td>添加账号（单条 / batch 批量文本）</td></tr>
+          <tr><td class="mono">POST</td><td class="mono">/admin/accounts/import-sync</td><td>从 ngewed clone 同步文件导入账号（ngewed-sync.json）</td></tr>
           <tr><td class="mono">PATCH</td><td class="mono">/admin/accounts/{id}</td><td>改标签 / 启用禁用</td></tr>
           <tr><td class="mono">DELETE</td><td class="mono">/admin/accounts/{id}</td><td>删除账号</td></tr>
           <tr><td class="mono">POST</td><td class="mono">/admin/accounts/{id}/test</td><td>真实校验会话有效性（顺带刷新额度）</td></tr>
@@ -1088,6 +1109,14 @@ const I18N_EN = {
   "Cookie 字符串": "Cookie string",
   "hatch_sess=...; hatch_vml=...\n或批量：\nacc-01 | hatch_sess=...; hatch_vml=...\nacc-02 | hatch_sess=...; hatch_vml=...": "hatch_sess=...; hatch_vml=...\nor in batch:\nacc-01 | hatch_sess=...; hatch_vml=...\nacc-02 | hatch_sess=...; hatch_vml=...",
   "导入账号": "Import accounts",
+  "从 ngewed clone 导入": "Import from ngewed clone",
+  "同步文件（ngewed-sync.json）": "Sync file (ngewed-sync.json)",
+  "导入文件": "Import file",
+  "已导入": "Imported",
+  "跳过": "Skipped",
+  "请先选择 ngewed-sync.json 文件": "Please select a ngewed-sync.json file first",
+  "正在导入…": "Importing…",
+  "从 ngewed clone 同步文件导入账号（ngewed-sync.json）": "Import accounts from a ngewed clone sync file (ngewed-sync.json)",
   "清空": "Clear",
   "账号列表": "Accounts",
   "● 自动保活轮转中 (30m)": "● Auto keep-alive rotation on (30m)",
@@ -1406,6 +1435,7 @@ const I18N_EN_HTML = {
   "auth-banner": "\n      <b>Enter your API Key first so the page can load data</b><br>\n      <span style=\"color:var(--muted)\">\n        The API Key is this service's own \"access password\". It stops other people from using your Muse account quota.\n        It is <b style=\"color:var(--text)\">not</b> your Muse password. It is a random string generated at deploy time (it starts with <code>m2a_</code>).<br>\n        Paste it into the box at the top right and click \"Save\". Your browser remembers it, so you won't need to enter it again.\n      </span>\n    ",
   "model-names-hint": "\n        Model names: <code>muse-spark</code> (chat/code), <code>muse-image</code> (images), <code>muse-video</code> (videos).\n        See the \"Integration Docs\" tab for full examples.\n      ",
   "add-account-hint": "\n        Copy the <b>muse.ai</b> cookie string from your browser and paste it here. Required cookies:\n        <code>hatch_sess</code>. <code>hatch_vml</code> is an optional workspace token and does not block import.\n        For batch import, put one account per line in the format <code>label | cookie string</code> (label is optional).\n      ",
+  "import-sync-hint": "\n        Export the sync file from the ngewed clone app (Akun → Export sinkronisasi) and select\n        <code>ngewed-sync.json</code> to import. Only accounts with the service <b>Muse AI</b> and a\n        <code>hatch_sess</code> cookie are imported; other services are ignored, and accounts without the core cookie are skipped.\n      ",
   "keepalive-hint": "The system runs <b>a silent background keep-alive every 30 minutes</b> and <b>fair multi-account rotation (LRU)</b>. \"Test\" actually opens muse.ai to verify the session.",
   "ext-why-hint": "\n        A small browser extension syncs <b>the muse.ai login you already have on your own computer</b>.\n        No Python, no terminal, no commands.<br>\n        <b>Why an extension is required</b>: muse.ai's login session cookie is marked\n        <code>httpOnly</code>, so page scripts (typing <code>document.cookie</code> in F12,\n        bookmarklets) can't read them. Only a browser extension's <code>cookies</code> API can.\n      ",
   "ext-unzip-hint": "\n            Unzip it to a folder you won't delete, e.g. <code>D:\\muse2api-extension</code>.\n          ",
@@ -1460,6 +1490,8 @@ const I18N_EN_PATTERNS = ([
   ["，另有 (\\d+) 个即将过期（(.*)）。过期的账号无法生成，请重新登录一次（约 30 秒）。", ", $1 more expiring soon ($2). Expired accounts cannot generate; please log in again (about 30 seconds)."],
   ["，(.*)。过期的账号无法生成，请重新登录一次（约 30 秒）。", ", $1. Expired accounts cannot generate; please log in again (about 30 seconds)."],
   ["成功导入 (\\d+) 个账号", "Imported $1 account(s)"],
+  ["导入完成：成功 (\\d+) 个，跳过 (\\d+) 个，共 (\\d+) 个 Muse AI 账号，忽略 (\\d+) 个非 Muse AI 账号", "Import done: $1 imported, $2 skipped, $3 Muse AI accounts in total, $4 non-Muse AI accounts ignored"],
+  ["导入完成：成功 (\\d+) 个，跳过 (\\d+) 个，共 (\\d+) 个 Muse AI 账号", "Import done: $1 imported, $2 skipped, $3 Muse AI accounts in total"],
   ["([✓✗] )(.*?)；额度读取失败：(.*)", "$1$2; quota read failed: $3"],
   ["([✓✗] )(.*?)；额度已刷新：(.*?)%", "$1$2; quota refreshed: $3%"],
   ["✗ 保活失败: (.*)", "✗ Keep-alive failed: $1"],
@@ -1639,7 +1671,9 @@ function toast(msg, kind){
 
 async function api(path, opts){
   opts = opts || {};
-  opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
+  opts.headers = Object.assign({}, opts.headers || {});
+  /* FormData 上传时不设 Content-Type，让浏览器自己带 multipart boundary。 */
+  if (!(opts.body instanceof FormData)) opts.headers['Content-Type'] = 'application/json';
   if (KEY) opts.headers['Authorization'] = 'Bearer ' + KEY;
   const r = await fetch(path, opts);
   const txt = await r.text();
@@ -1974,6 +2008,43 @@ async function addAccount(fromManual){
     ckEl.value = ''; labelEl.value = '';
     loadPool();
   }catch(e){ toast('导入失败：' + e.message, 'bad'); }
+}
+
+/* 从 ngewed clone 同步文件 (ngewed-sync.json) 批量导入账号。 */
+async function importSync(){
+  const f = $('syncFile').files[0];
+  if (!f) return toast('请先选择 ngewed-sync.json 文件', 'warn');
+  const btn = $('btnImportSync');
+  btn.disabled = true;
+  $('syncResult').innerHTML = '<div class="hint">正在导入…</div>';
+  try{
+    const fd = new FormData();
+    fd.append('file', f);
+    const r = await api('/admin/accounts/import-sync', {method:'POST', body: fd});
+    let summary = '导入完成：成功 ' + r.imported + ' 个，跳过 ' + r.skipped + ' 个，共 ' + r.total_muse_accounts + ' 个 Muse AI 账号';
+    if (r.ignored_non_muse) summary += '，忽略 ' + r.ignored_non_muse + ' 个非 Muse AI 账号';
+    let html = '<div class="hint">' + esc(summary) + '</div>';
+    if (r.results && r.results.length){
+      html += '<div class="tblwrap"><table><thead><tr><th>标签</th><th>状态</th><th>Cookie</th><th>有效期</th><th>备注</th></tr></thead><tbody>';
+      for (const it of r.results){
+        html += '<tr><td>' + esc(it.label) + '</td><td>' + (it.status === 'imported' ? '已导入' : '跳过') + '</td><td>' + (it.cookie_count != null ? it.cookie_count : '—') + '</td><td>' + (it.expires_at ? fmtTime(it.expires_at) : '—') + '</td><td>' + esc(it.reason || '') + '</td></tr>';
+      }
+      html += '</tbody></table></div>';
+    }
+    $('syncResult').innerHTML = html;
+    toast('成功导入 ' + r.imported + ' 个账号', 'ok');
+    loadPool();
+  }catch(e){
+    $('syncResult').innerHTML = '<div class="hint" style="color:var(--bad)">导入失败：' + esc(e.message) + '</div>';
+    toast('导入失败：' + e.message, 'bad');
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+function clearSyncImport(){
+  $('syncFile').value = '';
+  $('syncResult').innerHTML = '';
 }
 
 async function testAcc(id){
